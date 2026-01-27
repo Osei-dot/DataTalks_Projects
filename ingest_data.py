@@ -35,28 +35,35 @@ parse_dates = [
 ]
 
 
-pg_user = 'root'
-pg_password = 'root'
-pg_host = 'localhost'
-pg_port = 5432
-pg_db = 'ny_taxi'
-target_table = 'yellow_taxi_data'
+#pg_user = 'root'
+#pg_password = 'root'
+#pg_host = 'localhost'
+#pg_port = 5432
+#pg_db = 'ny_taxi'
+#target_table = 'yellow_taxi_data'
 
 
+import click
 
-engine = create_engine(f'postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}')
-#print(pd.io.sql.get_schema(df, name='yellow_taxi_data', con=engine))
+@click.command()
+@click.option('--pg-user', default='root', help='PostgreSQL user')
+@click.option('--pg-password', default='root', help='PostgreSQL password')
+@click.option('--pg-host', default='localhost', help='PostgreSQL host')
+@click.option('--pg-port', default=5432, type=int, help='PostgreSQL port')
+@click.option('--pg-db', default='ny_taxi', help='PostgreSQL database name')
+@click.option('--target-table', default='yellow_taxi_data', help='Target table name')
 
-df_iter = pd.read_csv(
+def main(pg_user, pg_password, pg_host, pg_port, pg_db, target_table):
+    engine = create_engine(f'postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}')
+    #print(pd.io.sql.get_schema(df, name='yellow_taxi_data', con=engine))
+
+    df_iter = pd.read_csv(
     prefix + f'yellow_tripdata_{year}-{month:02d}.csv.gz',
     dtype=dtype,
     parse_dates=parse_dates,
     iterator = True,
-    chunksize = 100000
-)
+    chunksize = 100000)
 
-
-def main():
     first = True
     for df_chunk in tqdm(df_iter):
         if first:

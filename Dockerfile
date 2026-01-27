@@ -1,14 +1,23 @@
-# base Docker image that we will build on
+#Start with slim Python 3.13 image for smaller size
 FROM python:3.13.11-slim
+#Copy uv binary from official uv image
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/
 
-# set up our image by installing prerequisites; pandas in this case
-RUN pip install pandas pyarrow
+#Set working directory inside container
+WORKDIR /code
 
-# set up the working directory inside the container
-WORKDIR /app
-# copy the script to the container. 1st name is source file, 2nd is destination
-COPY pipeline.py pipeline.py
+#Add virtual environment to PATH
+ENV PATH="/code/.venv/bin:$PATH"
 
-# define what to do first when the container runs
-# in this example, we will just run the script
-ENTRYPOINT ["python", "pipeline.py"]
+#Copy dependency files first (better caching)
+COPY pyproject.toml .python-version uv.lock ./
+#Install all dependencies from lock file (ensures reproducible builds)
+ENV UV_HTTP_TIMEOUT=300
+
+RUN uv sync --locked
+
+#Copy ingestion script
+COPY ingest_data.py .
+
+#Set entry point to run the ingestion script
+ENTRYPOINT ["uv", "run", "python", "ingest_data.py"]
